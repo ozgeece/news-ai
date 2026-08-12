@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HaberAI — Haber Simülasyonu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #1a1208;
+      --ink-muted: #4a3f30;
+      --ink-faint: #8a7c6a;
+      --paper: #faf6ef;
+      --paper-warm: #f3ece0;
+      --paper-dark: #e8dece;
+      --accent: #b5350a;
+      --accent-muted: #d4582a;
+      --accent-bg: #fdf0ea;
+      --gold: #c8960c;
+      --gold-bg: #fef9e8;
+      --blue: #1a4a7a;
+      --blue-bg: #eaf0f8;
+      --green: #1a5c2a;
+      --green-bg: #eaf3ec;
+      --rule: #c8b99a;
+      --rule-light: #e0d5c4;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body: 'Source Serif 4', Georgia, serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── MASTHEAD ── */
+    .masthead {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .masthead-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+    .masthead-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.5);
+      font-family: var(--font-mono);
+      letter-spacing: 0.04em;
+    }
+    .masthead-logo {
+      text-align: center;
+      padding: 2rem 0 1.5rem;
+      border-bottom: 2px solid var(--accent);
+    }
+    .masthead-logo h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: var(--paper);
+    }
+    .masthead-logo .tagline {
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      margin-top: 0.4rem;
+      font-family: var(--font-mono);
+    }
+    .masthead-nav {
+      display: flex;
+      gap: 0;
+      justify-content: center;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.65);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.6rem 1.2rem;
+      cursor: pointer;
+      transition: color 0.2s;
+      position: relative;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      color: var(--paper);
+    }
+    .nav-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    /* ── TICKER ── */
+    .ticker-wrap {
+      background: var(--accent);
+      color: white;
+      padding: 0.5rem 0;
+      overflow: hidden;
+    }
+    .ticker-inner {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .ticker-label {
+      background: var(--ink);
+      color: white;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      padding: 0.25rem 0.75rem;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .ticker-track {
+      overflow: hidden;
+      flex: 1;
+    }
+    .ticker-items {
+      display: flex;
+      gap: 3rem;
+      animation: tickerRun 30s linear infinite;
+      white-space: nowrap;
+    }
+    @keyframes tickerRun {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-item {
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2.5rem 2rem;
+    }
+
+    /* ── PANELS ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── GENERATOR PANEL ── */
+    .section-rule {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .section-rule::before, .section-rule::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--rule);
+    }
+    .section-rule span {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .form-group.full { grid-column: 1 / -1; }
+    label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+    input, select, textarea {
+      background: white;
+      border: 1.5px solid var(--rule);
+      border-radius: 4px;
+      padding: 0.65rem 0.85rem;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 90px; }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .style-card {
+      border: 1.5px solid var(--rule);
+      border-radius: 6px;
+      padding: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      background: white;
+    }
+    .style-card:hover { border-color: var(--accent-muted); }
+    .style-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+    .style-card .icon { font-size: 1.5rem; margin-bottom: 0.35rem; }
+    .style-card .name {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .style-card.selected .name { color: var(--accent); }
+
+    .generate-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      border-radius: 4px;
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+    .generate-btn:hover { background: var(--accent); }
+    .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; background: var(--ink); }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ARTICLE OUTPUT ── */
+    .article-paper {
+      background: white;
+      border: 1px solid var(--rule-light);
+      border-top: 4px solid var(--ink);
+      padding: 3rem;
+      margin-top: 2.5rem;
+      position: relative;
+    }
+    .article-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .article-category {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .cat-gundem { color: var(--accent); }
+    .cat-ekonomi { color: var(--blue); }
+    .cat-teknoloji { color: var(--green); }
+    .cat-spor { color: #7a1a6a; }
+    .cat-siyaset { color: #5a3a1a; }
+    .cat-dunya { color: #1a4a4a; }
+
+    .article-date {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-faint);
+    }
+    .article-headline {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--ink);
+      margin-bottom: 1rem;
+    }
+    .article-lead {
+      font-size: 1.05rem;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--ink-muted);
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .article-body {
+      font-size: 1rem;
+      line-height: 1.85;
+      color: var(--ink);
+      columns: 2;
+      column-gap: 2.5rem;
+      column-rule: 1px solid var(--rule-light);
+    }
+    .article-body p { margin-bottom: 1rem; break-inside: avoid; }
+    .article-body p:first-child::first-letter {
+      font-family: var(--font-display);
+      font-size: 3.5rem;
+      font-weight: 900;
+      float: left;
+      line-height: 0.85;
+      margin: 0.1rem 0.15rem 0 0;
+      color: var(--accent);
+    }
+
+    .pullquote {
+      break-inside: avoid;
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0;
+      background: var(--accent-bg);
+      column-span: all;
+    }
+    .pullquote p {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-style: italic;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .article-byline {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .byline-info {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-faint);
+    }
+    .byline-name { color: var(--ink); font-weight: 500; }
+
+    .article-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    .action-btn {
+      padding: 0.5rem 1rem;
+      border: 1.5px solid var(--rule);
+      border-radius: 4px;
+      background: white;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--ink-muted);
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .action-btn.primary {
+      background: var(--ink);
+      color: white;
+      border-color: var(--ink);
+    }
+    .action-btn.primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ── ARCHIVE PANEL ── */
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .archive-card {
+      background: white;
+      border: 1px solid var(--rule-light);
+      border-top: 3px solid var(--rule);
+      padding: 1.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .archive-card:hover {
+      border-top-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    }
+    .archive-card .cat {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+    }
+    .archive-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+      margin-bottom: 0.5rem;
+    }
+    .archive-card .excerpt {
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .archive-card .timestamp {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--ink-faint);
+      margin-top: 1rem;
+    }
+    .archive-empty {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--ink-faint);
+    }
+    .archive-empty .big { font-size: 3rem; margin-bottom: 1rem; }
+    .archive-empty p { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; }
+
+    /* ── TREND PANEL ── */
+    .trend-container { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .trend-box {
+      background: white;
+      border: 1px solid var(--rule-light);
+      padding: 1.75rem;
+    }
+    .trend-box h3 {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .trend-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--rule-light);
+    }
+    .trend-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .trend-num {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--rule);
+      line-height: 1;
+      min-width: 2rem;
+    }
+    .trend-text { flex: 1; }
+    .trend-text strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.2rem;
+    }
+    .trend-text small {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--ink-faint);
+    }
+    .trend-bar-wrap {
+      margin-top: 0.35rem;
+      height: 3px;
+      background: var(--paper-dark);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .trend-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+    .stat-box {
+      background: white;
+      border: 1px solid var(--rule-light);
+      padding: 1.25rem;
+      text-align: center;
+    }
+    .stat-box .num {
+      font-family: var(--font-display);
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .stat-box .lbl {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-top: 0.35rem;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--paper);
+      max-width: 750px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      background: none;
+      border: 1.5px solid var(--rule);
+      padding: 0.4rem 0.7rem;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+    .modal-close:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem; right: 2rem;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 0.85rem 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 200;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .style-grid { grid-template-columns: repeat(2, 1fr); }
+      .article-body { columns: 1; }
+      .trend-container { grid-template-columns: 1fr; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .article-paper { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-top">
+      <span id="liveDate"></span>
+      <span>HaberAI Simülasyon Platformu</span>
+      <span id="liveTime"></span>
+    </div>
+    <div class="masthead-logo">
+      <h1>HaberAI</h1>
+      <div class="tagline">Yapay Zeka Destekli Haber Simülasyonu</div>
+    </div>
+    <nav class="masthead-nav">
+      <button class="nav-btn active" onclick="switchPanel('generator')">✦ Haber Oluştur</button>
+      <button class="nav-btn" onclick="switchPanel('archive')">▤ Arşiv</button>
+      <button class="nav-btn" onclick="switchPanel('trends')">↗ Trendler</button>
+    </nav>
+  </div>
+</header>
+
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <div class="ticker-label">CANLI</div>
+    <div class="ticker-track">
+      <div class="ticker-items" id="tickerItems">
+        <span class="ticker-item">Borsa İstanbul günün ilk işlemlerinde yükselişe geçti</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Yapay zeka teknolojileri küresel pazarda rekor kırdı</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Meteoroloji uyarısı: Doğu bölgelerinde kar bekleniyor</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Milli takım dünya sıralamasında 3 basamak yükseldi</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Borsa İstanbul günün ilk işlemlerinde yükselişe geçti</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Yapay zeka teknolojileri küresel pazarda rekor kırdı</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Meteoroloji uyarısı: Doğu bölgelerinde kar bekleniyor</span>
+        <span class="ticker-item">•</span>
+        <span class="ticker-item">Milli takım dünya sıralamasında 3 basamak yükseldi</span>
+        <span class="ticker-item">•</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main class="container">
+
+  <!-- GENERATOR PANEL -->
+  <div class="panel active" id="panel-generator">
+    <div class="section-rule"><span>Haber Parametreleri</span></div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Kategori</label>
+        <select id="catSelect">
+          <option value="Gündem">Gündem</option>
+          <option value="Ekonomi">Ekonomi</option>
+          <option value="Teknoloji">Teknoloji</option>
+          <option value="Spor">Spor</option>
+          <option value="Siyaset">Siyaset</option>
+          <option value="Dünya">Dünya</option>
+          <option value="Kültür-Sanat">Kültür & Sanat</option>
+          <option value="Sağlık">Sağlık</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Kaynak / Şehir</label>
+        <input type="text" id="sourceInput" placeholder="ör. İstanbul, Ankara, Brüksel…" />
+      </div>
+      <div class="form-group full">
+        <label>Konu veya Olay (isteğe bağlı)</label>
+        <textarea id="topicInput" placeholder="Haberleştirmek istediğiniz konuyu, kişiyi veya olayı kısaca açıklayın…"></textarea>
+      </div>
+    </div>
+
+    <div class="section-rule"><span>Yazı Üslubu</span></div>
+    <div class="style-grid">
+      <div class="style-card selected" data-style="ciddi" onclick="selectStyle(this)">
+        <div class="icon">📰</div>
+        <div class="name">Ciddi</div>
+      </div>
+      <div class="style-card" data-style="magazin" onclick="selectStyle(this)">
+        <div class="icon">✨</div>
+        <div class="name">Magazin</div>
+      </div>
+      <div class="style-card" data-style="mizahi" onclick="selectStyle(this)">
+        <div class="icon">😄</div>
+        <div class="name">Mizahi</div>
+      </div>
+      <div class="style-card" data-style="analitik" onclick="selectStyle(this)">
+        <div class="icon">📊</div>
+        <div class="name">Analitik</div>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="generateBtn" onclick="generateNews()">
+      <span id="btnText">Haberi Oluştur</span>
+    </button>
+
+    <div id="articleOutput" style="display:none;">
+      <div class="article-paper" id="articlePaper"></div>
+      <div class="article-actions">
+        <button class="action-btn primary" onclick="saveToArchive()">Arşive Kaydet</button>
+        <button class="action-btn" onclick="copyArticle()">Metni Kopyala</button>
+        <button class="action-btn" onclick="generateNews()">Yeni Versiyon</button>
+        <button class="action-btn" onclick="printArticle()">Yazdır</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHIVE PANEL -->
+  <div class="panel" id="panel-archive">
+    <div class="section-rule"><span>Kaydedilen Haberler</span></div>
+    <div class="archive-grid" id="archiveGrid"></div>
+  </div>
+
+  <!-- TRENDS PANEL -->
+  <div class="panel" id="panel-trends">
+    <div class="section-rule"><span>Simülasyon İstatistikleri</span></div>
+    <div class="trend-container">
+      <div class="trend-box">
+        <h3>Popüler Kategoriler</h3>
+        <div id="catTrends"></div>
+      </div>
+      <div class="trend-box">
+        <h3>Üslup Dağılımı</h3>
+        <div id="styleTrends"></div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="num" id="statTotal">0</div>
+        <div class="lbl">Toplam Haber</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="statSaved">0</div>
+        <div class="lbl">Arşivlenen</div>
+      </div>
+      <div class="stat-box">
+        <div class="num" id="statSessions">0</div>
+        <div class="lbl">Oluşturma Seansı</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal-box" id="modalBox">
+    <button class="modal-close" onclick="closeModal()">✕ KAPAT</button>
+    <div id="modalContent" style="padding:2.5rem;"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── STATE
+  const state = {
+    archive: JSON.parse(localStorage.getItem('haberArchive') || '[]'),
+    totalGenerated: parseInt(localStorage.getItem('haberTotal') || '0'),
+    sessions: parseInt(localStorage.getItem('haberSessions') || '0'),
+    currentArticle: null,
+    selectedStyle: 'ciddi'
+  };
+
+  // ── CLOCK
+  function updateClock() {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('tr-TR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    const timeStr = now.toLocaleTimeString('tr-TR');
+    document.getElementById('liveDate').textContent = dateStr;
+    document.getElementById('liveTime').textContent = timeStr;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── NAV
+  function switchPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    event.target.classList.add('active');
+    if (name === 'archive') renderArchive();
+    if (name === 'trends') renderTrends();
+  }
+
+  // ── STYLE SELECT
+  function selectStyle(el) {
+    document.querySelectorAll('.style-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.selectedStyle = el.dataset.style;
+  }
+
+  // ── GENERATE
+  async function generateNews() {
+    const btn = document.getElementById('generateBtn');
+    const btnText = document.getElementById('btnText');
+    const cat = document.getElementById('catSelect').value;
+    const source = document.getElementById('sourceInput').value.trim() || 'Türkiye';
+    const topic = document.getElementById('topicInput').value.trim();
+    const style = state.selectedStyle;
+
+    btn.disabled = true;
+    btnText.innerHTML = '<div class="spinner"></div> Haber Yazılıyor…';
+
+    const styleDesc = {
+      ciddi: 'ciddi, profesyonel ve tarafsız bir gazete üslubuyla',
+      magazin: 'magazin gazeteciliği üslubuyla, duygusal ve merak uyandırıcı biçimde',
+      mizahi: 'hafif mizahi ve ironik bir gazete üslubuyla',
+      analitik: 'derinlemesine analitik ve veri odaklı bir üslupla'
+    };
+
+    const prompt = `Sen bir Türk gazetecisisin. Aşağıdaki parametrelerle GERÇEKÇI BİR SİMÜLASYON haberi yaz. Bu tamamen kurgusal bir simülasyondur.
+
+Parametreler:
+- Kategori: ${cat}
+- Konum: ${source}
+- Konu: ${topic || 'Güncel önemli bir gelişme'}
+- Üslup: ${styleDesc[style]}
+
+Şu JSON formatında yanıt ver (başka bir şey yazma, sadece JSON):
+{
+  "headline": "Dikkat çekici, güçlü bir haber başlığı (en fazla 12 kelime)",
+  "lead": "Haberin girişi - kim, ne, nerede, ne zaman, neden soruları yanıtlanmalı (2-3 cümle)",
+  "body": [
+    "Birinci paragraf - haber detayları (3-4 cümle)",
+    "İkinci paragraf - arka plan ve bağlam (3-4 cümle)",
+    "Üçüncü paragraf - uzman görüşleri veya tepkiler (3-4 cümle)",
+    "Dördüncü paragraf - sonuç veya gelecek öngörüsü (2-3 cümle)"
+  ],
+  "pullquote": "Haberden çarpıcı bir alıntı (1-2 cümle)",
+  "reporter": "Kurgusal muhabir adı",
+  "readTime": "Tahmini okuma süresi (ör: 3 dk)"
+}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content.map(i => i.text || '').join('').trim();
+      const clean = text.replace(/```json|```/g, '').trim();
+      const article = JSON.parse(clean);
+      article.category = cat;
+      article.source = source;
+      article.style = style;
+      article.timestamp = new Date().toISOString();
+      article.id = Date.now();
+      state.currentArticle = article;
+      state.totalGenerated++;
+      state.sessions++;
+      localStorage.setItem('haberTotal', state.totalGenerated);
+      localStorage.setItem('haberSessions', state.sessions);
+      renderArticle(article);
+      document.getElementById('articleOutput').style.display = 'block';
+      document.getElementById('articleOutput').scrollIntoView({ behavior: 'smooth' });
+    } catch (err) {
+      showToast('Haber oluşturulurken hata oluştu. Lütfen tekrar deneyin.');
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Haberi Oluştur';
+    }
+  }
+
+  function renderArticle(a) {
+    const catClass = {
+      'Gündem':'cat-gundem','Ekonomi':'cat-ekonomi','Teknoloji':'cat-teknoloji',
+      'Spor':'cat-spor','Siyaset':'cat-siyaset','Dünya':'cat-dunya'
+    }[a.category] || 'cat-gundem';
+
+    const bodyHTML = a.body.map((p, i) => {
+      if (i === 1) {
+        return `<div class="pullquote"><p>"${a.pullquote}"</p></div><p>${p}</p>`;
+      }
+      return `<p>${p}</p>`;
+    }).join('');
+
+    const date = new Date(a.timestamp).toLocaleDateString('tr-TR', {
+      day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit'
+    });
+
+    document.getElementById('articlePaper').innerHTML = `
+      <div class="article-meta">
+        <span class="article-category ${catClass}">${a.category.toUpperCase()}</span>
+        <span class="article-date">${a.source} • ${date}</span>
+      </div>
+      <h2 class="article-headline">${a.headline}</h2>
+      <p class="article-lead">${a.lead}</p>
+      <div class="article-body">${bodyHTML}</div>
+      <div class="article-byline">
+        <div class="byline-info">
+          <span class="byline-name">${a.reporter}</span> / Özel Muhabir
+        </div>
+        <div class="byline-info">🕐 ${a.readTime} okuma</div>
+      </div>
+    `;
+  }
+
+  // ── ARCHIVE
+  function saveToArchive() {
+    if (!state.currentArticle) return;
+    const exists = state.archive.find(a => a.id === state.currentArticle.id);
+    if (exists) { showToast('Bu haber zaten arşivde!'); return; }
+    state.archive.unshift(state.currentArticle);
+    localStorage.setItem('haberArchive', JSON.stringify(state.archive));
+    showToast('Haber arşive kaydedildi ✓');
+  }
+
+  function renderArchive() {
+    const grid = document.getElementById('archiveGrid');
+    if (!state.archive.length) {
+      grid.innerHTML = `<div class="archive-empty" style="grid-column:1/-1">
+        <div class="big">📰</div>
+        <p>Henüz arşivlenmiş haber yok.<br>Haberler oluşturup "Arşive Kaydet" butonuna tıklayın.</p>
+      </div>`;
+      return;
+    }
+    grid.innerHTML = state.archive.map(a => `
+      <div class="archive-card" onclick="openModal(${a.id})">
+        <div class="cat">${a.category}</div>
+        <h3>${a.headline}</h3>
+        <p class="excerpt">${a.lead}</p>
+        <div class="timestamp">${new Date(a.timestamp).toLocaleDateString('tr-TR', {day:'numeric',month:'long',year:'numeric'})}</div>
+      </div>
+    `).join('');
+  }
+
+  function openModal(id) {
+    const a = state.archive.find(x => x.id === id);
+    if (!a) return;
+    state.currentArticle = a;
+    renderArticle(a);
+    const paper = document.getElementById('articlePaper').innerHTML;
+    document.getElementById('modalContent').innerHTML = `<div class="article-paper" style="margin:0;border:none;padding:0">${paper}</div>`;
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (!e || e.target === document.getElementById('modalOverlay') || !e.target) {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+  }
+
+  // ── TRENDS
+  function renderTrends() {
+    const catCounts = {};
+    const styleCounts = {};
+    state.archive.forEach(a => {
+      catCounts[a.category] = (catCounts[a.category] || 0) + 1;
+      styleCounts[a.style] = (styleCounts[a.style] || 0) + 1;
+    });
+
+    const styleNames = { ciddi:'Ciddi', magazin:'Magazin', mizahi:'Mizahi', analitik:'Analitik' };
+
+    const renderTrendList = (counts, labels) => {
+      const sorted = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+      const max = sorted[0]?.[1] || 1;
+      if (!sorted.length) return '<p style="color:var(--ink-faint);font-size:0.85rem;">Henüz veri yok.</p>';
+      return sorted.map(([k, v], i) => `
+        <div class="trend-item">
+          <div class="trend-num">${i+1}</div>
+          <div class="trend-text">
+            <strong>${labels?.[k] || k}</strong>
+            <small>${v} haber</small>
+            <div class="trend-bar-wrap"><div class="trend-bar" style="width:${Math.round(v/max*100)}%"></div></div>
+          </div>
+        </div>
+      `).join('');
+    };
+
+    document.getElementById('catTrends').innerHTML = renderTrendList(catCounts);
+    document.getElementById('styleTrends').innerHTML = renderTrendList(styleCounts, styleNames);
+    document.getElementById('statTotal').textContent = state.totalGenerated;
+    document.getElementById('statSaved').textContent = state.archive.length;
+    document.getElementById('statSessions').textContent = state.sessions;
+  }
+
+  // ── UTILS
+  function copyArticle() {
+    if (!state.currentArticle) return;
+    const a = state.currentArticle;
+    const text = `${a.headline}\n\n${a.lead}\n\n${a.body.join('\n\n')}`;
+    navigator.clipboard.writeText(text).then(() => showToast('Metin panoya kopyalandı ✓'));
+  }
+
+  function printArticle() {
+    window.print();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+</script>
+</body>
+</html>
